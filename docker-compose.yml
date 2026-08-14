@@ -1,0 +1,60 @@
+networks:
+  labnet:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 192.168.56.0/24
+          gateway: 192.168.56.1
+
+services:
+  web:
+    image: nginx:alpine
+    container_name: web
+    hostname: web01
+    networks:
+      labnet:
+        ipv4_address: 192.168.56.10
+    ports:
+      - "8080:80"
+    mem_limit: 128m
+    cpus: "0.5"
+    volumes:
+      - ./web-content:/usr/share/nginx/html:ro
+
+  db:
+    image: mariadb:latest
+    container_name: db
+    hostname: db01
+    networks:
+      labnet:
+        ipv4_address: 192.168.56.20
+    environment:
+      MYSQL_ROOT_PASSWORD: labpass123
+      MYSQL_DATABASE: university_lab
+    command: ["--innodb-buffer-pool-size=64M"]
+    mem_limit: 512m
+    cpus: "1.0"
+
+  file:
+    image: dperson/samba
+    container_name: file
+    hostname: file01
+    networks:
+      labnet:
+        ipv4_address: 192.168.56.30
+    command: ["-u", "student;labpass123", "-s", "share;/share;yes;no;no;student", "-p"]
+    volumes:
+      - ./file-share:/share
+    mem_limit: 128m
+    cpus: "0.25"
+
+  monitor:
+    image: ubuntu:24.04
+    container_name: monitor
+    hostname: monitor01
+    networks:
+      labnet:
+        ipv4_address: 192.168.56.40
+    command: ["sleep", "infinity"]
+    mem_limit: 128m
+    cpus: "0.25"
